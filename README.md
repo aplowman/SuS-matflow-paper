@@ -1,5 +1,6 @@
-# SuS-matflow-paper
-Analysis instructions and Jupyter notebook for the subset simulation MatFlow paper
+# Subset simulation MatFlow paper
+
+Analysis instructions and Jupyter notebook for the subset simulation MatFlow paper entitled "An application-agnostic framework for rare-event estimation using delayed-acceptance subset simulation"
 
 ## Notebook setup
 
