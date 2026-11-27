@@ -1,0 +1,13 @@
+# Required by MatFlow's DAMASK script imported by the notebook.
+damask
+damask-parse
+
+ipykernel
+ipython
+matflow==0.6.0a5
+matplotlib
+mtex[plot]==1.0.0
+numpy
+openpyxl
+pandas
+scipy

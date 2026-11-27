@@ -1,0 +1,602 @@
+doc:
+  - |
+    This is an example workflow template for the delayed-acceptance subset simulation materials application. A version of this workflow is included as a demo workflow within MatFlow itself. To run this workflow, MatFlow must be configured correctly (e.g. by setting a default SLURM partition and account if required), and the required MatFlow environments must be configured (in particular for DAMASK).
+  - |
+    Example submission:
+    `matflow go subset_simulation_DAMASK_Mg_DA.yaml -v num_samples 500 -v num_chains 50 -v std 0.1 -v monte_carlo_time 00:15:00 -v num_inner_states 6 -v level_time 04:30:00 -v threshold_yield_stress 55 -v max_levels 4`
+  - "Note: for a given num_samples, N (per level) we should use approximately N/1000 cores in the collate_results tasks to ensure sufficient memory. E.g. for N=2000 use 2 cores."
+
+template_components:
+  meta_task_schemas:
+    - objective: system_analysis_64
+      inputs:
+        - parameter: x
+      outputs:
+        - parameter: g
+    - objective: system_analysis_8
+      inputs:
+        - parameter: x
+      outputs:
+        - parameter: g
+
+name: subset_simulation_DAMASK_Mg_DA_threshold_<<var:threshold_yield_stress[default=55]>>MPa_std<<var:std>>_N<<var:num_samples>>_n<<var:num_inner_states>>
+
+loops:
+  - name: sub_chain
+    tasks:
+      - generate_next_state
+      - system_analysis_8_2
+      - increment_sub_chain
+    num_iterations: <<var:num_inner_states>> # num_inner_states
+
+  - name: markov_chain_state
+    tasks:
+      - generate_next_state
+      - system_analysis_8_2
+      - increment_sub_chain
+      - check_sub_chain
+      - system_analysis_64_2
+      - increment_chain_RST
+    num_iterations: 9 # num_states - 1: (1 / p_0) - 1
+
+  - name: levels
+    tasks:
+      - collate_results
+      - initialise_markov_chains
+      - system_analysis_8_1
+      - generate_next_state
+      - system_analysis_8_2
+      - increment_sub_chain
+      - check_sub_chain
+      - system_analysis_64_2
+      - increment_chain_RST
+    num_iterations: <<var:max_levels[default=4]>>
+    termination_task: collate_results
+    termination:
+      path: outputs.is_finished
+      condition: { value.equal_to: true }
+
+resources:
+  any:
+    num_cores: 16
+    num_nodes: 1
+    scheduler_args:
+      directives:
+        --time: <<var:level_time>>
+
+meta_tasks:
+  system_analysis_64:
+    - schema: generate_volume_element_from_voronoi_random_variates
+      inputs:
+        VE_grid_size: [64, 64, 64]
+        VE_size: [1, 1, 1]
+        phase_label: Mg
+    - schema: simulate_VE_loading_damask
+      inputs:
+        load_case::uniaxial:
+          total_time: 5
+          num_increments: 40
+          direction: x
+          target_def_grad_rate: 1.0e-3
+          dump_frequency: 2
+        homogenization:
+          SX:
+            mechanical: { type: "pass" }
+            N_constituents: 1
+        damask_phases:
+          Mg:
+            lattice: hP
+            c/a: 1.62350 # from Tromans 2011, Elastic Anisotropy of HCP Metal Crystals and Polycrystals
+            rho: 1740.0
+            mechanical:
+              output: [F, P, F_p, O]
+              elastic:
+                type: Hooke
+                C_11: 59.3e9
+                C_12: 25.7e9
+                C_13: 21.4e9
+                C_33: 61.5e9
+                C_44: 16.4e9
+              plastic:
+                type: phenopowerlaw
+                references:
+                  - F. Wang et al., Acta Materialia 80:77-93, 2014, https://doi.org/10.1016/j.actamat.2014.07.048
+                output: [xi_sl, xi_tw]
+                N_sl: [3, 3, 6, 0, 6] # basal, prism, 1. pyr<a>, -, 2. pyr<c+a>
+                N_tw: [6, 0, 6] # tension, -, compression
+                xi_0_sl: [10.e+6, 55.e+6, 60.e+6, 0., 60.e+6]
+                xi_inf_sl: [40.e+6, 135.e+6, 150.e+6, 0., 150.e+6]
+                xi_0_tw: [40.e+6, 0., 60.e+6]
+                a_sl: 2.25
+                dot_gamma_0_sl: 0.001
+                dot_gamma_0_tw: 0.001
+                n_sl: 20
+                n_tw: 20
+                f_sat_sl-tw: 10.0
+                h_0_sl-sl: 500.0e+6
+                h_0_tw-tw: 50.0e+6
+                h_0_tw-sl: 150.0e+6
+                h_sl-sl: [
+                    +1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    +1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    +1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                  ] # unused entries are indicated by -1.0
+                h_tw-tw: [
+                    +1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                  ] # unused entries are indicated by -1.0
+                h_tw-sl: [
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    +1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                  ] # unused entries are indicated by -1.0
+                h_sl-tw: [
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    +1.0,
+                    -1.0,
+                    1.0,
+                  ] # unused entries are indicated by -1.0
+        damask_post_processing:
+          - name: add_stress_Cauchy
+            args: { P: P, F: F }
+            opts: { add_Mises: true }
+          - name: add_strain
+            args: { F: F_p, t: V, m: 0 }
+            opts: { add_Mises: true }
+        VE_response_data:
+          phase_data:
+            - field_name: sigma_vM
+              phase_name: Mg
+              out_name: vol_avg_equivalent_stress
+              transforms: [{ mean_along_axes: 1 }]
+            - field_name: epsilon_V^0(F_p)_vM
+              phase_name: Mg
+              out_name: vol_avg_equivalent_plastic_strain
+              transforms: [{ mean_along_axes: 1 }]
+          grain_data:
+            - field_name: O
+              increments: [{ values: [0, -1] }]
+        calculate_yield_stress:
+          yield_point: 0.002
+    - schema: evaluate_yield_stress_limit_state
+      inputs:
+        threshold_yield_stress: <<var:threshold_yield_stress[default=55]>>.0e+6 # Pa
+      groups:
+        - name: all
+  system_analysis_8:
+    - schema: generate_volume_element_from_voronoi_random_variates
+      inputs:
+        VE_grid_size: [8, 8, 8]
+        VE_size: [1, 1, 1]
+        phase_label: Mg
+    - schema: simulate_VE_loading_damask
+      inputs:
+        load_case::uniaxial:
+          total_time: 5
+          num_increments: 40
+          direction: x
+          target_def_grad_rate: 1.0e-3
+          dump_frequency: 2
+        homogenization:
+          SX:
+            mechanical: { type: "pass" }
+            N_constituents: 1
+        damask_phases:
+          Mg:
+            lattice: hP
+            c/a: 1.62350 # from Tromans 2011, Elastic Anisotropy of HCP Metal Crystals and Polycrystals
+            rho: 1740.0
+            mechanical:
+              output: [F, P, F_p, O]
+              elastic:
+                type: Hooke
+                C_11: 59.3e9
+                C_12: 25.7e9
+                C_13: 21.4e9
+                C_33: 61.5e9
+                C_44: 16.4e9
+              plastic:
+                type: phenopowerlaw
+                references:
+                  - F. Wang et al., Acta Materialia 80:77-93, 2014, https://doi.org/10.1016/j.actamat.2014.07.048
+                output: [xi_sl, xi_tw]
+                N_sl: [3, 3, 6, 0, 6] # basal, prism, 1. pyr<a>, -, 2. pyr<c+a>
+                N_tw: [6, 0, 6] # tension, -, compression
+                xi_0_sl: [10.e+6, 55.e+6, 60.e+6, 0., 60.e+6]
+                xi_inf_sl: [40.e+6, 135.e+6, 150.e+6, 0., 150.e+6]
+                xi_0_tw: [40.e+6, 0., 60.e+6]
+                a_sl: 2.25
+                dot_gamma_0_sl: 0.001
+                dot_gamma_0_tw: 0.001
+                n_sl: 20
+                n_tw: 20
+                f_sat_sl-tw: 10.0
+                h_0_sl-sl: 500.0e+6
+                h_0_tw-tw: 50.0e+6
+                h_0_tw-sl: 150.0e+6
+                h_sl-sl: [
+                    +1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    +1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    +1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                  ] # unused entries are indicated by -1.0
+                h_tw-tw: [
+                    +1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                  ] # unused entries are indicated by -1.0
+                h_tw-sl: [
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    +1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                  ] # unused entries are indicated by -1.0
+                h_sl-tw: [
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    -1.0,
+                    +1.0,
+                    -1.0,
+                    1.0,
+                  ] # unused entries are indicated by -1.0
+        damask_post_processing:
+          - name: add_stress_Cauchy
+            args: { P: P, F: F }
+            opts: { add_Mises: true }
+          - name: add_strain
+            args: { F: F_p, t: V, m: 0 }
+            opts: { add_Mises: true }
+        VE_response_data:
+          phase_data:
+            - field_name: sigma_vM
+              phase_name: Mg
+              out_name: vol_avg_equivalent_stress
+              transforms: [{ mean_along_axes: 1 }]
+            - field_name: epsilon_V^0(F_p)_vM
+              phase_name: Mg
+              out_name: vol_avg_equivalent_plastic_strain
+              transforms: [{ mean_along_axes: 1 }]
+          grain_data:
+            - field_name: O
+              increments: [{ values: [0, -1] }]
+        calculate_yield_stress:
+          yield_point: 0.002
+        remove_damask_hdf5: true
+    - schema: evaluate_yield_stress_limit_state
+      inputs:
+        threshold_yield_stress: <<var:threshold_yield_stress[default=55]>>.0e+6 # Pa
+      groups:
+        - name: all
+
+tasks:
+  - schema: sample_direct_MC
+    resources:
+      any:
+        scheduler_args:
+          directives:
+            --time: <<var:monte_carlo_time[default=00:15:00]>>
+    inputs:
+      dimension: 120
+    repeats:
+      number: <<var:num_samples>> # num_samples
+      generate_seed_sequence: false
+    groups:
+      - name: all
+
+  - schema: system_analysis_64
+    resources:
+      generate_volume_element_from_voronoi_random_variates:
+        any:
+          scheduler_args:
+            directives:
+              --time: <<var:monte_carlo_time[default=00:15:00]>>
+      simulate_VE_loading_damask:
+        any:
+          scheduler_args:
+            directives:
+              --time: <<var:monte_carlo_time[default=00:15:00]>>
+          skip_downstream_on_failure: false
+      evaluate_yield_stress_limit_state:
+        any:
+          scheduler_args:
+            directives:
+              --time: <<var:monte_carlo_time[default=00:15:00]>>
+          skip_downstream_on_failure: false
+
+  - schema: collate_results
+    resources:
+      any:
+        num_cores: 8
+        scheduler_args:
+          directives:
+            --time: 01:00:00
+    inputs:
+      p_0: 0.1
+
+  - schema: initialise_markov_chains
+    sequences:
+      - path: inputs.chain_index
+        values::from_range:
+          start: 0
+          stop: <<var:num_chains>> # num_chains: num_samples * p_0
+          step: 1
+
+  - schema: system_analysis_8
+    resources:
+      simulate_VE_loading_damask:
+        main:
+          num_MPI_ranks: 8
+    output_labels:
+      evaluate_yield_stress_limit_state:
+        - parameter: g
+          label: coarse_initial
+
+  - schema: generate_next_state
+    inputs:
+      proposal:
+        type: norm
+        scale: <<var:std>>
+    groups:
+      - name: all
+
+  - schema: system_analysis_8
+    resources:
+      simulate_VE_loading_damask:
+        main:
+          num_MPI_ranks: 8
+        any:
+          skip_downstream_on_failure: false
+      evaluate_yield_stress_limit_state:
+        any:
+          skip_downstream_on_failure: false
+    output_labels:
+      evaluate_yield_stress_limit_state:
+        - parameter: g
+          label: coarse
+
+  - schema: increment_sub_chain
+    inputs:
+      temperature: 1e+6 # i.e. Pa; similar scale to threshold
+
+  - schema: check_sub_chain
+    inputs:
+      num_inner_states: <<var:num_inner_states>>
+
+  - schema: system_analysis_64
+    resources:
+      generate_volume_element_from_voronoi_random_variates:
+        any:
+          skip_downstream_on_failure: false # TODO: add skip_downstream_on_false_condition with default False
+      simulate_VE_loading_damask:
+        any:
+          skip_downstream_on_failure: false # TODO: add skip_downstream_on_false_condition with default False
+      evaluate_yield_stress_limit_state:
+        any:
+          skip_downstream_on_failure: false # TODO: add skip_downstream_on_false_condition with default False
+    condition:
+      generate_volume_element_from_voronoi_random_variates: task.check_sub_chain.outputs.endpoint_moved
+      simulate_VE_loading_damask: task.check_sub_chain.outputs.endpoint_moved
+      evaluate_yield_stress_limit_state: task.check_sub_chain.outputs.endpoint_moved
+    output_labels:
+      evaluate_yield_stress_limit_state:
+        - parameter: g
+          label: fine
+
+  - schema: increment_chain_RST
+    input_sources:
+      # TODO: support meta-task names in input sources (will need to resolve which task
+      # provides the parameter...)
+      g[coarse_initial]: [task.evaluate_yield_stress_limit_state_2.output]
+    groups:
+      - name: all
