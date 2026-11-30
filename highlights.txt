@@ -1,0 +1,5 @@
+- Subset simulation implemented as reusable, application-agnostic MatFlow workflows
+- Delayed-acceptance SuS uses a cheap coarse model yet keeps the fine target exact
+- Per-run CoV estimates can underestimate the spread between independent SuS runs
+- In a 120-D crystal plasticity case, DA-SuS cuts cost by ~45%, more for rarer failures
+- Sampled microstructures reveal texture favouring basal slip in low-yield Mg

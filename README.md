@@ -105,7 +105,7 @@ The multi-fidelity toy model (paper Section 4.1.3) and the yield-stress correlat
 
 ## Running the workflows
 
-The templates in `workflows/` reproduce the crystal plasticity calculations. They require a configured MatFlow installation with a DAMASK environment, and an HPC scheduler for realistic sample sizes. Each template's `doc` field gives an example submission command. TOY-MODEL TEMPLATES: add them to `workflows/`, or state here where they can be found (e.g. as MatFlow demo workflows).
+The templates in `workflows/` reproduce the crystal plasticity calculations. They require a configured MatFlow installation with a DAMASK environment, and an HPC scheduler for realistic sample sizes. Each template's `doc` field gives an example submission command. Toy model workflows can be found as built-in demonstration workflows in MatFlow.
 
 ## Updating the lock files
 
