@@ -1,5 +1,7 @@
 # Subset simulation MatFlow paper
 
+![Graphical abstract](./graphical_abstract/graphical_abstract.png)
+
 Analysis notebook and workflow templates for the paper:
 
 > A. Plowman and P. Shanthraj, "An application-agnostic framework for rare-event estimation using delayed-acceptance subset simulation", *Computational Materials Science* (submitted).

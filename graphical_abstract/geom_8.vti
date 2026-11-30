@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<VTKFile type="ImageData" version="0.1" byte_order="LittleEndian" header_type="UInt32" compressor="vtkZLibDataCompressor">
+  <ImageData WholeExtent="0 8 0 8 0 8" Origin="0 0 0" Spacing="0.125 0.125 0.125" Direction="1 0 0 0 1 0 0 0 1">
+    <FieldData>
+      <Array type="String" Name="comments" NumberOfTuples="0" format="binary">
+        AAAAAACAAAAAAAAA
+      </Array>
+    </FieldData>
+  <Piece Extent="0 8 0 8 0 8">
+    <PointData>
+    </PointData>
+    <CellData>
+      <DataArray type="Int64" Name="material" format="binary" RangeMin="0" RangeMax="19">
+        AQAAAACAAAAAEAAASwEAAA==eF61l0tOAzEUBCEhhPAnuf9dWeCWUIlSv3x4m964bE2XF57d3c/sVj6tfETuJF+Q5JJcx7Rz2z5PyHP5zcqDrGe+rQz3sPIgSY6ZHo03jjz32ct649jjaeVR1htnHpr3S/1N+S/kBmneLuWT5Hh/Gp/+m8f4mvL0d5I8Ipv/15LmrfHpz7gpb/7owbipf/Zm/LT3a3neg/jbriT/jryXnPbf+HZvjEsPmUv9c6b+P1a2/m/lL7ydS3+2z1aS3pv/ZPhM+pvyNu3+TOdZ8vOPtb8nfRn3IWm9N569kyc39ReevqZ880f/5/JtjGv+zDs92D5TLj72ktP7k/Xsz86d+qOH//LPfRpn/vn+yvdP/ZNrHvOOb96MM775bxx5cuzd7o/553vO+Gv//3Ju+w889/2fHhrH/sm3fciTax75/r4Vb/6M5/pv6LMRyg==
+      </DataArray>
+    </CellData>
+  </Piece>
+  </ImageData>
+</VTKFile>
