@@ -9,7 +9,7 @@ The notebook [`analysis.ipynb`](./analysis.ipynb) reproduces every results figur
 | Resource | Location |
 | --- | --- |
 | Workflow data | Zenodo: [doi:10.5281/zenodo.24597061](https://doi.org/10.5281/zenodo.24597061) |
-| This repository (archived) | Zenodo: [doi:CODE-DOI](https://doi.org/CODE-DOI) |
+| This repository (archived) | Zenodo: [doi:10.5281/zenodo.24680827](https://doi.org/10.5281/zenodo.24680827) |
 | MatFlow | GitHub, <https://github.com/hpcflow/matflow>; Zenodo: [doi:10.5281/zenodo.24515560](https://doi.org/10.5281/zenodo.24515560) |
 
 ## Repository contents
