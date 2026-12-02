@@ -4,7 +4,7 @@
 
 Analysis notebook and workflow templates for the paper:
 
-> A. Plowman and P. Shanthraj, "An application-agnostic framework for rare-event estimation using delayed-acceptance subset simulation", *Computational Materials Science* (submitted).
+> A. Plowman and P. Shanthraj, "Rare-event estimation in crystal plasticity using delayed-acceptance subset simulation within an application-agnostic workflow framework", *Computational Materials Science* (submitted).
 
 The notebook [`analysis.ipynb`](./analysis.ipynb) reproduces every results figure in the paper from the archived workflow data. No simulations need to be rerun.
 
